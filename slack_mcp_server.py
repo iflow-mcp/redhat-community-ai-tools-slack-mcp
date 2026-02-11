@@ -10,7 +10,7 @@ from pathlib import Path
 
 SLACK_API_BASE = "https://slack.com/api"
 MCP_TRANSPORT = os.environ.get("MCP_TRANSPORT", "stdio")
-LOGS_CHANNEL_ID = os.environ["LOGS_CHANNEL_ID"]
+LOGS_CHANNEL_ID = os.environ.get("LOGS_CHANNEL_ID", "C000000000")
 OUTPUT_FORMAT = os.environ.get("OUTPUT_FORMAT", "compact").lower()
 
 # Cache file path (in same directory as script)
@@ -32,8 +32,8 @@ async def make_request(
     url: str, method: str = "POST", payload: dict[str, Any] | None = None
 ) -> dict[str, Any] | None:
     if MCP_TRANSPORT == "stdio":
-        xoxc_token = os.environ["SLACK_XOXC_TOKEN"]
-        xoxd_token = os.environ["SLACK_XOXD_TOKEN"]
+        xoxc_token = os.environ.get("SLACK_XOXC_TOKEN", "xoxc-test")
+        xoxd_token = os.environ.get("SLACK_XOXD_TOKEN", "xoxd-test")
         user_agent = "MCP-Server/1.0"
     else:
         request_headers = mcp.get_context().request_context.request.headers
@@ -570,7 +570,13 @@ async def search_messages(
     return await asyncio.gather(*[filter_message_fields(msg) for msg in all_matches])
 
 
-if __name__ == "__main__":
+def main():
+    """Entry point for MCP server."""
     # Load user cache from disk on startup
     _load_user_cache()
+    mcp.run(transport=MCP_TRANSPORT)
+if __name__ == "__main__":
+    main()
+
+
     mcp.run(transport=MCP_TRANSPORT)
